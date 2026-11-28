@@ -1,0 +1,20 @@
+#pragma once
+
+#ifndef _DETECTKEY_HPP_
+#define _DETECTKEY_HPP_
+
+#include "include/config.h"
+
+#include <string>
+#include <cinttypes>
+
+#include "include/types.h"
+#include "include/crypt.hpp"
+
+constexpr const char* defaultEncryptionKeyName = "encryptionKey";
+
+std::string detectKeyFromJson(const std::string& filename);
+std::string detectKeyFromEncryptedImage(const std::string& filename, bool ignoreFakeHeader = true, const byte* const fakeHeader = defaultHeaderBytes.data(), const uint32_t lengthHeader = defaultLengthHeader);
+std::string detectKeyFromFile(const std::string& filename, bool ignoreFakeHeader = true, const byte* const fakeHeader = defaultHeaderBytes.data(), const uint32_t lengthHeader = defaultLengthHeader);
+
+#endif

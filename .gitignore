@@ -1,0 +1,7 @@
+.vscode
+build
+*.exe
+*.obj
+test.*
+release/*
+!release/config.json

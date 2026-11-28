@@ -1,0 +1,23 @@
+{
+    "extension": {
+        "json": {
+            "json": []
+        },
+        "image": {
+            "png": [
+                "rpgmvp",
+                "png_"
+            ]
+        },
+        "audio": {
+            "m4a": [
+                "rpgmvm",
+                "m4a_"
+            ],
+            "ogg": [
+                "rpgmvo",
+                "ogg_"
+            ]
+        }
+    }
+}
