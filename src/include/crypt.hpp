@@ -17,6 +17,8 @@
 #include "include/utils.hpp"
 
 constexpr uint32_t defaultLengthHeader = 16U;
+constexpr uint32_t defaultLengthFakeHeader = defaultLengthHeader;
+constexpr uint32_t defaultLengthEncryptionByte = defaultLengthHeader;
 constexpr const char* defaultSignature = "5250474d56000000";
 constexpr const char* defaultVersion = "000301";
 constexpr const char* defaultRemain = "0000000000";
@@ -40,20 +42,20 @@ constexpr std::array<char, defaultLengthHeader * NUM_HEX_DIGIT_FOR_BIN_BYTE * si
     return headerStr;
 }
 
-constexpr std::array<byte, defaultLengthHeader> defaultHeaderBytes = generateHeader(defaultHeaderStr);
-constexpr std::array<byte, defaultLengthHeader> defaultPNGHeaderBytes = generateHeader(defaultPNGHeaderStr);
+constexpr std::array<byte, defaultLengthFakeHeader> defaultFakeHeaderBytes = generateHeader(defaultHeaderStr);
+constexpr std::array<byte, defaultLengthEncryptionByte> defaultPNGHeaderBytes = generateHeader(defaultPNGHeaderStr);
 
-bool checkFakeHeader(std::ifstream& fin, const byte* const RPGMakerHeader, const uint32_t lengthHeader);
+bool checkFakeHeader(std::ifstream& fin, const byte* const RPGMakerHeader, const uint32_t lengthFakeHeader);
 void xorBytes(const byte* const byte1, const byte* const byte2, byte* const byteResult, const uint32_t lengthBytes);
 
 void encrypt(const std::vector<WindowsRub::File::FilePath>& files, const std::unordered_map<std::string, std::vector<std::string>>& transExtensions, const std::string& pathInput, const std::string& pathOutput
-, const byte* const key, const byte* const fakeHeader = defaultHeaderBytes.data(), const uint32_t lengthHeader = defaultLengthHeader
+, const byte* const key, const byte* const fakeHeader = defaultFakeHeaderBytes.data(), const uint32_t lengthFakeHeader = defaultLengthFakeHeader, const uint32_t lengthEncryptionByte = defaultLengthEncryptionByte
 , const bool isVerbose = false);
 void decrypt(const std::vector<WindowsRub::File::FilePath>& files, const std::unordered_map<std::string, std::vector<std::string>>& transExtensions, const std::string& pathInput, const std::string& pathOutput
-, const byte* const key, const byte* const fakeHeader = defaultHeaderBytes.data(), const uint32_t lengthHeader = defaultLengthHeader
+, const byte* const key, const byte* const fakeHeader = defaultFakeHeaderBytes.data(), const uint32_t lengthFakeHeader = defaultLengthFakeHeader, const uint32_t lengthEncryptionByte = defaultLengthEncryptionByte
 , const bool ignoreFakeHeader = true, const bool isVerbose = false);
 void restoreImage(const std::vector<WindowsRub::File::FilePath>& files, const std::unordered_map<std::string, std::vector<std::string>>& transExtensions, const std::string& pathInput, const std::string& pathOutput
-, const byte* const fakeHeader = defaultHeaderBytes.data(), const uint32_t lengthHeader = defaultLengthHeader
+, const byte* const fakeHeader = defaultFakeHeaderBytes.data(), const uint32_t lengthFakeHeader = defaultLengthFakeHeader, const uint32_t lengthEncryptionByte = defaultLengthEncryptionByte
 , const bool ignoreFakeHeader = true, const bool isVerbose = false);
 
 #endif

@@ -1,0 +1,30 @@
+Third-Party Notices
+
+This product contains third-party components( some are c/c++ runtime or standard library implementation, system api, hardware driver api) licensed under open-source licenses.
+Detailed license texts are located in the "licenses/" directory.
+
+===============================================================================
+
+1. windowsRub
+   Version: none (commit 8d9d5a434ce4123241a0deb01abc887100e14cd5)
+   Source: https://github.com/XY-ShadowK/windowsRub
+   License: Mozilla Public License 2.0
+   License file: licenses/windowsRub/LICENSE
+
+2. cxxopts
+   Version: none (commit ad6e41343d4ed239c6579a8e87c0a66b709d04be)
+   Source: https://github.com/jarro2783/cxxopts
+   License: MIT License
+   License file: licenses/cxxopts/LICENSE
+
+3. jsoncpp
+   Version: 1.9.5
+   Source: https://github.com/open-source-parsers/jsoncpp
+   License: jsoncpp custom
+   License file: licenses/jsoncpp/LICENSE
+
+===============================================================================
+
+For more information about these licenses, please refer to the files in the "licenses/" directory.
+
+The above content only reflects my development environment, please refer to the instructions in the release for accuracy.

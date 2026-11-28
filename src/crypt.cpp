@@ -17,12 +17,12 @@ using WindowsRub::File::FilePath;
 using WindowsRub::File::getFilePathU8;
 using WindowsRub::File::concatFilePath;
 
-// fin get pointer move to lengthHeader
-bool checkFakeHeader(ifstream& fin, const byte* const rpgMakerHeader, const uint32_t lengthHeader) {
-    static array<byte, defaultLengthHeader> fileHeader{};
+// fin get pointer move to lengthFakeHeader
+bool checkFakeHeader(ifstream& fin, const byte* const rpgMakerHeader, const uint32_t lengthFakeHeader) {
+    static array<byte, defaultLengthFakeHeader> fileHeader{};
     fin.seekg(0, ios::beg);
-    fin.read((char*)fileHeader.data(), lengthHeader);
-    int ret = strncmp((char*)fileHeader.data(), (char*)rpgMakerHeader, lengthHeader);
+    fin.read((char*)fileHeader.data(), lengthFakeHeader);
+    int ret = strncmp((char*)fileHeader.data(), (char*)rpgMakerHeader, lengthFakeHeader);
     return ret == 0;
 }
 
@@ -40,14 +40,14 @@ string getTargetExtension(const unordered_map<string, vector<string>>& transExte
 }
 
 void encrypt(const vector<FilePath>& files, const unordered_map<string, vector<string>>& transExtensions, const string& pathInput, const string& pathOutput
-, const byte* const key, const byte* const fakeHeader, const uint32_t lengthHeader
+, const byte* const key, const byte* const fakeHeader, const uint32_t lengthFakeHeader, const uint32_t lengthEncryptionByte
 , const bool isVerbose) {
     const FilePath& filePathInput = getFilePathU8(pathInput);
     const FilePath& filePathOutput = getFilePathU8(pathOutput);
     static ifstream fin;
-    static array<byte, defaultLengthHeader> headerIn{};
-    static array<byte, defaultLengthHeader * 2> headerOut{};
-    strncpy((char*)headerOut.data(), (char*)fakeHeader, lengthHeader);
+    static array<byte, defaultLengthEncryptionByte> headerIn{};
+    static array<byte, defaultLengthFakeHeader + defaultLengthEncryptionByte> headerOut{};
+    strncpy((char*)headerOut.data(), (char*)fakeHeader, lengthFakeHeader);
     for(const FilePath& file : files) {
         const string& extension = file.has_extension() ? file.extension().u8string().substr(1) : "";
         const string& targetExtension = getTargetExtension(transExtensions, extension);
@@ -69,9 +69,9 @@ void encrypt(const vector<FilePath>& files, const unordered_map<string, vector<s
             return pathTemp;
         }();
         fin.seekg(0, ios::beg);
-        fin.read((char*)headerIn.data(), lengthHeader);
-        xorBytes(headerIn.data(), key, headerOut.data() + lengthHeader, lengthHeader);
-        modifyFileHeader(fin, concatFilePath(filePathOutput, filePathTarget), headerOut.data(), lengthHeader * 2, lengthHeader);
+        fin.read((char*)headerIn.data(), lengthEncryptionByte);
+        xorBytes(headerIn.data(), key, headerOut.data() + lengthFakeHeader, lengthEncryptionByte);
+        modifyFileHeader(fin, concatFilePath(filePathOutput, filePathTarget), headerOut.data(), lengthFakeHeader + lengthEncryptionByte, lengthEncryptionByte);
         fin.close();
         if(isVerbose)
             printf("encrypt: %s => %s\n", file.u8string().c_str(), filePathTarget.u8string().c_str());
@@ -79,12 +79,12 @@ void encrypt(const vector<FilePath>& files, const unordered_map<string, vector<s
 }
 
 void decrypt(const vector<FilePath>& files, const unordered_map<string, vector<string>>& transExtensions, const string& pathInput, const string& pathOutput
-, const byte* const key, const byte* const fakeHeader, const uint32_t lengthHeader
+, const byte* const key, const byte* const fakeHeader, const uint32_t lengthFakeHeader, const uint32_t lengthEncryptionByte
 , const bool ignoreFakeHeader, const bool isVerbose) {
     const FilePath& filePathInput = getFilePathU8(pathInput);
     const FilePath& filePathOutput = getFilePathU8(pathOutput);
     static ifstream fin;
-    static array<byte, defaultLengthHeader> headerIn{};
+    static array<byte, defaultLengthEncryptionByte> headerIn{};
     for(const FilePath& file : files) {
         const string& extension = file.has_extension() ? file.extension().u8string().substr(1) : "";
         const string& targetExtension = getTargetExtension(transExtensions, extension);
@@ -99,7 +99,7 @@ void decrypt(const vector<FilePath>& files, const unordered_map<string, vector<s
             fprintf(stderr, "decrypt: open %s failed.\n", file.u8string().c_str());
             continue;
         }
-        if(!ignoreFakeHeader && !checkFakeHeader(fin, fakeHeader, lengthHeader)) {
+        if(!ignoreFakeHeader && !checkFakeHeader(fin, fakeHeader, lengthFakeHeader)) {
             fprintf(stderr, "decrypt: %s fake header not match.\n", file.u8string().c_str());
             fin.close();
             continue;
@@ -110,10 +110,10 @@ void decrypt(const vector<FilePath>& files, const unordered_map<string, vector<s
             pathTemp.replace_extension(getFilePathU8(targetExtension));
             return pathTemp;
         }();
-        fin.seekg(lengthHeader, ios::beg);
-        fin.read((char*)headerIn.data(), lengthHeader);
-        xorBytes(headerIn.data(), key, headerIn.data(), lengthHeader);
-        modifyFileHeader(fin, concatFilePath(filePathOutput, filePathTarget), headerIn.data(), lengthHeader, lengthHeader * 2);
+        fin.seekg(lengthFakeHeader, ios::beg);
+        fin.read((char*)headerIn.data(), lengthEncryptionByte);
+        xorBytes(headerIn.data(), key, headerIn.data(), lengthEncryptionByte);
+        modifyFileHeader(fin, concatFilePath(filePathOutput, filePathTarget), headerIn.data(), lengthEncryptionByte, lengthFakeHeader + lengthEncryptionByte);
         fin.close();
         if(isVerbose)
             printf("decrypt: %s => %s\n", file.u8string().c_str(), filePathTarget.u8string().c_str());
@@ -121,7 +121,7 @@ void decrypt(const vector<FilePath>& files, const unordered_map<string, vector<s
 }
 
 void restoreImage(const vector<FilePath>& files, const unordered_map<string, vector<string>>& transExtensions, const string& pathInput, const string& pathOutput
-, const byte* const fakeHeader, const uint32_t lengthHeader
+, const byte* const fakeHeader, const uint32_t lengthFakeHeader, const uint32_t lengthEncryptionByte
 , const bool ignoreFakeHeader, const bool isVerbose) {
     const FilePath& filePathInput = getFilePathU8(pathInput);
     const FilePath& filePathOutput = getFilePathU8(pathOutput);
@@ -144,7 +144,7 @@ void restoreImage(const vector<FilePath>& files, const unordered_map<string, vec
             fprintf(stderr, "restore image: open %s failed.\n", file.u8string().c_str());
             continue;
         }
-        if(!ignoreFakeHeader && !checkFakeHeader(fin, fakeHeader, lengthHeader)) {
+        if(!ignoreFakeHeader && !checkFakeHeader(fin, fakeHeader, lengthFakeHeader)) {
             fprintf(stderr, "restore image: %s fake header not match.\n", file.u8string().c_str());
             fin.close();
             continue;
@@ -155,7 +155,7 @@ void restoreImage(const vector<FilePath>& files, const unordered_map<string, vec
             pathTemp.replace_extension(getFilePathU8(targetExtension));
             return pathTemp;
         }();
-        modifyFileHeader(fin, concatFilePath(filePathOutput, filePathTarget), defaultPNGHeaderBytes.data(), defaultLengthHeader, lengthHeader + defaultLengthHeader);
+        modifyFileHeader(fin, concatFilePath(filePathOutput, filePathTarget), defaultPNGHeaderBytes.data(), lengthEncryptionByte, defaultLengthFakeHeader + lengthEncryptionByte);
         fin.close();
         if(isVerbose)
             printf("restore image: %s => %s\n", file.u8string().c_str(), filePathTarget.u8string().c_str());

@@ -10,11 +10,14 @@
 #include <cstdio>
 #include <string>
 #include <vector>
+#include <unordered_map>
+#include <array>
 
 #include "Universe_Entry.hpp"
 #include "File_Path.hpp"
 #include "cxxopts.hpp"
 
+#include "include/types.h"
 #include "include/config.hpp"
 #include "include/crypt.hpp"
 #include "include/detectKey.hpp"
@@ -24,6 +27,8 @@
 using std::string;
 using std::vector;
 using std::unordered_map;
+using std::array;
+using std::to_string;
 using WindowsRub::File::FilePath;
 
 cxxopts::Options options("rpg-maker-mv-decrypter-cpp", "RPG Maker解码");
@@ -55,20 +60,21 @@ int parseArgs(int argc, char* const* const argv) {
         options
         .set_width(150)
         .add_options()
-            ("decrypt", "解码（与encrypt、detect-key冲突）")
-            ("encrypt", "编码（与decrypt、detect-key冲突）")
+            ("decrypt", "解密（与encrypt、detect-key冲突）")
+            ("encrypt", "加密（与decrypt、detect-key冲突）")
             ("detect-key", "获取密钥（与encrypt、decrypt冲突）")
             ("file", "输入文件（当且仅当detect-key时必须指定）", cxxopts::value<string>(), "FILE")
             ("input-path", "扫描路径", cxxopts::value<string>(), "PATH")
             ("output-path", "输出路径（未指定时，若有输出，则在当前路径输出）", cxxopts::value<string>()->default_value("."), "PATH")
-            ("pattern", "扫描匹配模式（JSON数组格式）", cxxopts::value<string>()->default_value("[\"*.rpgmvp\", \"*.rpgmvm\", \"*.rpgmvo\", \"*.png_\", \"*.m4a_\", \"*.ogg_\"]"), "PATTERN")
+            ("pattern", "扫描匹配模式（JSON数组格式）", cxxopts::value<string>()->default_value("[\"*.rpgmvp\", \"*.rpgmvm\", \"*.rpgmvo\", \"*.png_\", \"*.m4a_\", \"*.ogg_\"]"), "PATTERNS")
             ("subdirectory", "扫描子目录", cxxopts::value<bool>()->default_value("true"), "BOOL")
             ("with-key", "密钥", cxxopts::value<string>(), "STRING")
-            ("key-length", "自定义密钥长度（<=32）", cxxopts::value<uint32_t>()->default_value("32"), "NUM")
+            ("key-length", "自定义密钥长度（<=32）", cxxopts::value<uint32_t>()->default_value(to_string(defaultLengthEncryptionByte * NUM_HEX_DIGIT_FOR_BIN_BYTE * sizeof(byte))), "NUM")
             ("check-fake-header", "检查伪装文件头")
             ("custom-signature", "自定义header签名（自定义header总长度 <= 32）", cxxopts::value<string>()->default_value(defaultSignature), "STRING")
             ("custom-version", "自定义header版本（自定义header总长度 <= 32）", cxxopts::value<string>()->default_value(defaultVersion), "STRING")
             ("custom-remain", "自定义header保留（自定义header总长度 <= 32）", cxxopts::value<string>()->default_value(defaultRemain), "STRING")
+            ("header-length", "自定义header长度", cxxopts::value<uint32_t>()->default_value(to_string(defaultLengthFakeHeader * NUM_HEX_DIGIT_FOR_BIN_BYTE * sizeof(byte))), "NUM")
             ("config", "指定config文件路径", cxxopts::value<string>()->default_value("config.json"), "CONFIG_FILE")
             ("verbose", "显示详细信息")
             ("v,version", "打印当前版本")
@@ -189,23 +195,22 @@ vector<string> parsePatterns() {
 }
 
 int resolve() {
-    const std::string& fakeHeaderStr = []() -> const std::string {
+    const string& fakeHeaderStr = []() -> const string {
         if(settings.count("custom-signature") || settings.count("custom-version") || settings.count("custom-remain"))
             return settings["custom-signature"].as<string>() + settings["custom-version"].as<string>() + settings["custom-remain"].as<string>();
         return "";
     }();
-    const uint32_t lengthHeader = ((fakeHeaderStr.size() ? fakeHeaderStr.size() : settings["key-length"].as<uint32_t>()) + 1) >> 1;
-    const byte* const fakeHeader = [&fakeHeaderStr, &lengthHeader]() -> const byte* const {
-        static std::array<byte, defaultLengthHeader> fakeHeaderBytes{};
-        if(fakeHeaderStr.size()) {
-            fakeHeaderBytes = generateHeader(fakeHeaderStr.c_str(), lengthHeader);
-            return fakeHeaderBytes.data();
-        }
-        return defaultHeaderBytes.data();
+    const uint32_t lengthFakeHeader = ((settings.count("header-length") || fakeHeaderStr.empty() ? settings["header-length"].as<uint32_t>() : fakeHeaderStr.size()) + 1) >> 1;
+    const byte* const fakeHeader = [&fakeHeaderStr, &lengthFakeHeader]() -> const byte* const {
+        static array<byte, defaultLengthFakeHeader> fakeHeaderBytes{};
+        if(fakeHeaderStr.empty())
+            return defaultFakeHeaderBytes.data();
+        fakeHeaderBytes = generateHeader(fakeHeaderStr.c_str(), lengthFakeHeader);
+        return fakeHeaderBytes.data();
     }();
     
     if(settings.count("detect-key")) {
-        printf("%s\n", detectKeyFromFile(settings["file"].as<string>(), !settings["check-fake-header"].as<bool>(), fakeHeader, lengthHeader).c_str());
+        printf("%s\n", detectKeyFromFile(settings["file"].as<string>(), !settings["check-fake-header"].as<bool>(), fakeHeader, lengthFakeHeader).c_str());
         return 0;
     }
 
@@ -218,25 +223,30 @@ int resolve() {
     const string& pathInput = settings["input-path"].as<string>();
     const vector<FilePath>& files = getFiles(pathInput, patterns, settings["subdirectory"].as<bool>(), isVerbose);
 
-    const byte* const key = [&lengthHeader]() -> const byte* {
-        static std::array<byte, defaultLengthHeader> keyBytes{};
-        if(settings.count("with-key")) {
-            keyBytes = generateHeader(settings["with-key"].as<string>().c_str(), lengthHeader);
-            return keyBytes.data();
-        }
-        return nullptr;
+    const string& keyStr = []() -> const string {
+        if(settings.count("with-key"))
+            return settings["with-key"].as<string>();
+        return "";
+    }();
+    const uint32_t lengthEncryptionByte = ((settings.count("key-length") || keyStr.empty() ? settings["key-length"].as<uint32_t>() : keyStr.size()) + 1) >> 1;
+    const byte* const key = [&keyStr, &lengthEncryptionByte]() -> const byte* {
+        static array<byte, defaultLengthEncryptionByte> keyBytes{};
+        if(keyStr.empty())
+            return nullptr;
+        keyBytes = generateHeader(keyStr.c_str(), lengthEncryptionByte);
+        return keyBytes.data();
     }();
 
     if(settings.count("decrypt")) {
         if(settings.count("with-key"))
-            decrypt(files, decryptTransExtensions, pathInput, settings["output-path"].as<string>(), key, fakeHeader, lengthHeader, !settings["check-fake-header"].as<bool>(), isVerbose);
+            decrypt(files, decryptTransExtensions, pathInput, settings["output-path"].as<string>(), key, fakeHeader, lengthFakeHeader, lengthEncryptionByte, !settings["check-fake-header"].as<bool>(), isVerbose);
         else
-            restoreImage(files, decryptTransExtensions, pathInput, settings["output-path"].as<string>(), fakeHeader, lengthHeader, !settings["check-fake-header"].as<bool>(), isVerbose);
+            restoreImage(files, decryptTransExtensions, pathInput, settings["output-path"].as<string>(), fakeHeader, lengthFakeHeader, lengthEncryptionByte, !settings["check-fake-header"].as<bool>(), isVerbose);
         return 0;
     }
     
     if(settings.count("encrypt")) {
-        encrypt(files, encryptTransExtensions, pathInput, settings["output-path"].as<string>(), key, fakeHeader, lengthHeader, isVerbose);
+        encrypt(files, encryptTransExtensions, pathInput, settings["output-path"].as<string>(), key, fakeHeader, lengthFakeHeader, lengthEncryptionByte, isVerbose);
         return 0;
     }
 

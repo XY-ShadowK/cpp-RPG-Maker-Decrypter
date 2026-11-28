@@ -26,27 +26,29 @@ string detectKeyFromJson(const string& filename) {
     return "read json failed.";
 }
 
-string detectKeyFromEncryptedImage(const string& filename, bool ignoreFakeHeader, const byte* const fakeHeader, const uint32_t lengthHeader) {
+string detectKeyFromEncryptedImage(const string& filename, bool ignoreFakeHeader, const byte* const fakeHeader
+, const uint32_t lengthEncryptionByte, const uint32_t lengthFakeHeader) {
     ifstream fin(getFilePathU8(filename), ios::in | ios::binary);
     if(!fin.is_open())
         return "open " + filename + " failed.";
-    if(getFileLength(fin) < lengthHeader * 2)
-        return "image shorter than " + to_string(lengthHeader * 2) + " bytes.";
+    if(getFileLength(fin) < lengthEncryptionByte + lengthFakeHeader)
+        return "image shorter than " + to_string(lengthEncryptionByte + lengthFakeHeader) + " bytes.";
     
-    if(!ignoreFakeHeader && !checkFakeHeader(fin, fakeHeader, lengthHeader))
+    if(!ignoreFakeHeader && !checkFakeHeader(fin, fakeHeader, lengthFakeHeader))
         return "image fake header not match.";
 
-    static array<byte, defaultLengthHeader> key{};
-    fin.seekg(lengthHeader, ios::beg);
-    fin.read((char*)key.data(), lengthHeader);
+    static array<byte, defaultLengthEncryptionByte> key{};
+    fin.seekg(lengthFakeHeader, ios::beg);
+    fin.read((char*)key.data(), lengthEncryptionByte);
     fin.close();
-    xorBytes(key.data(), defaultPNGHeaderBytes.data(), key.data(), lengthHeader);
-    const array<char, defaultLengthHeader * NUM_HEX_DIGIT_FOR_BIN_BYTE * sizeof(byte)>& keyStrArr = generateHeaderStr(key.data(), lengthHeader);
-    string keyStr(keyStrArr.data(), lengthHeader * NUM_HEX_DIGIT_FOR_BIN_BYTE * sizeof(byte));
+    xorBytes(key.data(), defaultPNGHeaderBytes.data(), key.data(), lengthEncryptionByte);
+    const array<char, defaultLengthEncryptionByte * NUM_HEX_DIGIT_FOR_BIN_BYTE * sizeof(byte)>& keyStrArr = generateHeaderStr(key.data(), lengthEncryptionByte);
+    string keyStr(keyStrArr.data(), lengthEncryptionByte * NUM_HEX_DIGIT_FOR_BIN_BYTE * sizeof(byte));
     return keyStr;
 }
 
-std::string detectKeyFromFile(const std::string& filename, bool ignoreFakeHeader, const byte* const fakeHeader, const uint32_t lengthHeader) {
+std::string detectKeyFromFile(const std::string& filename, bool ignoreFakeHeader, const byte* const fakeHeader
+, const uint32_t lengthEncryptionByte, const uint32_t lengthFakeHeader) {
     size_t pos = filename.rfind('.');
     if(pos == string::npos)
         return "can not judge type of file without extension.";
@@ -54,6 +56,6 @@ std::string detectKeyFromFile(const std::string& filename, bool ignoreFakeHeader
     if(matchTypeExtension("json", filename.substr(pos)))
         return detectKeyFromJson(filename);
     if(matchTypeMappedExtension("image", filename.substr(pos)))
-        return detectKeyFromEncryptedImage(filename, ignoreFakeHeader, fakeHeader, lengthHeader);
+        return detectKeyFromEncryptedImage(filename, ignoreFakeHeader, fakeHeader, lengthEncryptionByte, lengthFakeHeader);
     return "can not detect key from this file.";
 }
