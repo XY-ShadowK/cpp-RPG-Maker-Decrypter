@@ -12,6 +12,8 @@
 
 #include "File_Path.hpp"
 
+#include "include/types.hpp"
+
 inline std::streampos getFileLength(std::ifstream& fin) {
     std::streampos nowPos = fin.tellg();
     fin.seekg(0, std::ios::end);

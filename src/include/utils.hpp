@@ -9,7 +9,7 @@
 #include <type_traits>
 #include <array>
 
-#include "include/types.h"
+#include "include/types.hpp"
 
 template<typename T, typename = std::enable_if_t<std::is_integral_v<T>>>
 constexpr size_t numDigit2NBased(T num, const size_t base) noexcept {

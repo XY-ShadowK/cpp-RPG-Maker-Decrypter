@@ -19,7 +19,7 @@ cmake -B build -DJSONCPP_DIST="{your jsoncpp dist dir}"
 cmake --build ./build
 ```
 
-The jsoncpp dist directory requires a single-header build of the jsoncpp library. This project currently does not support using the jsoncpp library with dispersed header files.
+The jsoncpp dist directory requires running the amalgamation script (amalgamate.py) provided by the jsoncpp library. This project currently does not support using the jsoncpp library with dispersed header files.
 
 For MSVC, change `cmake --build ./build` to `cmake --build ./build --config release`.
 

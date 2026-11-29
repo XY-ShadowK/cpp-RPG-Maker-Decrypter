@@ -84,7 +84,7 @@ if(COMPILER_TMP)
 endif()
 
 if(MSVC)
-    target_compile_options(decrypter PRIVATE /utf-8 /EHsc)
+    target_compile_options(decrypter PRIVATE /utf-8 /EHsc /permissive-)
     set_target_properties(decrypter PROPERTIES
         MSVC_RUNTIME_LIBRARY "MultiThreadedDLL"
     )

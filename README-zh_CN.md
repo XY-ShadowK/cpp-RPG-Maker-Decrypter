@@ -19,7 +19,7 @@ cmake -B build -DJSONCPP_DIST="{你的 jsoncpp dist 目录}"
 cmake --build ./build
 ```
 
-jsoncpp dist目录需要对jsoncpp库进行单头文件构建，本项目暂不支持使用分散头文件的jsoncpp库。
+jsoncpp dist目录需要对jsoncpp库运行混合脚本，本项目暂不支持使用分散头文件的jsoncpp库。
 
 对于MSVC编译器，将 `cmake --build ./build` 改为 `cmake --build ./build --config release`。
 

@@ -17,7 +17,7 @@
 #include "File_Path.hpp"
 #include "cxxopts.hpp"
 
-#include "include/types.h"
+#include "include/types.hpp"
 #include "include/config.hpp"
 #include "include/crypt.hpp"
 #include "include/detectKey.hpp"
@@ -31,7 +31,7 @@ using std::array;
 using std::to_string;
 using WindowsRub::File::FilePath;
 
-cxxopts::Options options("rpg-maker-mv-decrypter-cpp", "RPG Maker解码");
+cxxopts::Options options("cpp-RPG-Maker-Decrypter", "RPG Maker解码");
 cxxopts::ParseResult settings;
 
 unordered_map<string, vector<string>> decryptTransExtensions;
@@ -177,7 +177,7 @@ vector<string> parsePatterns() {
                         else
                             for(const string& encryptedExtension : encryptedExtensions)
                                 if(extension == encryptedExtension) {
-                                    auto& [it, inserted] = decryptTransExtensions.try_emplace(normalExtension);
+                                    const auto& [it, inserted] = decryptTransExtensions.try_emplace(normalExtension);
                                     it->second.emplace_back(encryptedExtension);
                                 }
                     }
@@ -257,6 +257,11 @@ int resolve() {
 UNIVERSE_MAIN
     int ret = 0;
     if((ret = parseArgs(argc, argv)) == 0) {
+        if(!(settings.count("decrypt") || settings.count("encrypt") || settings.count("detect-key"))) {
+            if(settings.count("version"))
+                UNIVERSE_MAIN_RETURN(0);
+            UNIVERSE_MAIN_RETURN(-1);
+        }
         printf("\n");
         if(!initExtensionConfig()) {
             fprintf(stderr, "load config failed.\n");

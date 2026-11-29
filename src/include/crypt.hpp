@@ -13,7 +13,7 @@
 
 #include "File_Path.hpp"
 
-#include "include/types.h"
+#include "include/types.hpp"
 #include "include/utils.hpp"
 
 constexpr uint32_t defaultLengthHeader = 16U;

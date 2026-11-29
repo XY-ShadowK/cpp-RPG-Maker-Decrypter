@@ -8,7 +8,7 @@
 #include <string>
 #include <cinttypes>
 
-#include "include/types.h"
+#include "include/types.hpp"
 #include "include/crypt.hpp"
 
 constexpr const char* defaultEncryptionKeyName = "encryptionKey";

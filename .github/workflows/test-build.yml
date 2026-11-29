@@ -1,0 +1,311 @@
+name: test
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+env:
+  PROJECT_NAME: cpp-RPG-Maker-Decrypter
+  PROJECT_BIN_NAME: decrypter
+  PRE_BUILD_SCRIPTS_LOCAL: pre-build
+  DEPENDS_BUILD_PREFIX: ${{ github.workspace }}/dependency
+  DEPENDS_BUILD_LOCAL: build
+  BUILD_PATH: ${{ github.workspace }}/release-build
+  RELEASE_PATH: ${{ github.workspace }}/release
+  BUILD_RESULT_PREFIX: build-result
+  
+jobs:
+  build:
+    name: Build (${{ matrix.os }}) 
+    runs-on: ${{ matrix.os }}
+
+    env:
+      WINDOWSRUB_NAME: ${{ vars.WINDOWSRUB_NAME }}
+      CXXOPTS_NAME: ${{ vars.CXXOPTS_NAME }}
+      JSONCPP_NAME: ${{ vars.JSONCPP_NAME }}
+      JSONCPP_DIST_NAME: dist
+      WINDOWSRUB_COMMIT: ${{ vars.WINDOWSRUB_COMMIT }}
+      CXXOPTS_COMMIT: ${{ vars.CXXOPTS_COMMIT }}
+      JSONCPP_TAG: ${{ vars.JSONCPP_TAG }}
+      WINDOWSRUB_REPO: ${{ vars.WINDOWSRUB_REPO }}
+      CXXOPTS_REPO: ${{ vars.CXXOPTS_REPO }}
+      JSONCPP_REPO: ${{ vars.JSONCPP_REPO }}
+      WINDOWSRUB_LICENSE: ${{ vars.WINDOWSRUB_LICENSE }}
+      CXXOPTS_LICENSE: ${{ vars.CXXOPTS_LICENSE }}
+      JSONCPP_LICENSE: ${{ vars.JSONCPP_LICENSE }}
+
+    strategy:
+      # Set fail-fast to false to ensure that feedback is delivered for all matrix combinations. Consider changing this to true when your workflow is stable.
+      fail-fast: false
+
+      matrix:
+        os: [windows-2022, ubuntu-22.04, ubuntu-24.04, ubuntu-26.04, ubuntu-22.04-arm, ubuntu-24.04-arm, ubuntu-26.04-arm]
+        include:
+          - target: linux
+            shell: pwsh
+          - target: windows
+            os: windows-2022
+            shell: pwsh
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+        working-directory: ${{ github.workspace }}
+    steps:
+    - uses: actions/checkout@v6
+    
+    - name: WindowsRub Cache
+      id: cache-windowsRub
+      uses: actions/cache@v5
+      with:
+        path: ${{ env.DEPENDS_BUILD_PREFIX}}/${{ env.WINDOWSRUB_NAME}}
+        key: windowsRub-${{ matrix.target }}-${{ env.WINDOWSRUB_COMMIT }}
+    
+    - name: CXXOPTS Cache
+      id: cache-cxxopts
+      uses: actions/cache@v5
+      with:
+        path: ${{ env.DEPENDS_BUILD_PREFIX}}/${{ env.CXXOPTS_NAME}}
+        key: cxxopts-${{ matrix.target }}-${{ env.CXXOPTS_COMMIT }}
+    
+    - name: JSONCPP Cache
+      id: cache-jsoncpp
+      uses: actions/cache@v5
+      with:
+        path: ${{ env.DEPENDS_BUILD_PREFIX}}/${{ env.JSONCPP_NAME}}
+        key: jsoncpp-${{ matrix.target }}-${{ env.JSONCPP_TAG }}
+
+    - name: WindowsRub Install
+      if: steps.cache-windowsRub.outputs.cache-hit != 'true'
+      env:
+        WINDOWSRUB_LOCATION: ${{ env.DEPENDS_BUILD_PREFIX }}/${{ env.WINDOWSRUB_NAME }}
+      run: |
+        git clone -n ${{ env.WINDOWSRUB_REPO }} "${{ env.WINDOWSRUB_LOCATION }}" ||
+        exit -1
+        Write-Output "clone ${{ env.WINDOWSRUB_REPO }} ok."
+
+        Set-Location "${{ env.WINDOWSRUB_LOCATION }}" &&
+        git checkout ${{ env.WINDOWSRUB_COMMIT }} ||
+        exit -2
+        Write-Output "checkout ${{ env.WINDOWSRUB_COMMIT }} ok."
+
+    - name: CXXOPTS Install
+      if: steps.cache-cxxopts.outputs.cache-hit != 'true'
+      env:
+        CXXOPTS_LOCATION: ${{ env.DEPENDS_BUILD_PREFIX }}/${{ env.CXXOPTS_NAME }}
+      run: |
+        git clone -n ${{ env.CXXOPTS_REPO }} "${{ env.CXXOPTS_LOCATION }}" ||
+        exit -1
+        Write-Output "clone ${{ env.CXXOPTS_REPO }} ok."
+
+        Set-Location "${{ env.CXXOPTS_LOCATION }}" &&
+        git checkout ${{ env.CXXOPTS_COMMIT }} ||
+        exit -2
+        Write-Output "checkout ${{ env.CXXOPTS_COMMIT }} ok."
+
+    - name: JSONCPP Install
+      if: steps.cache-jsoncpp.outputs.cache-hit != 'true'
+      env:
+        JSONCPP_LOCATION: ${{ env.DEPENDS_BUILD_PREFIX }}/${{ env.JSONCPP_NAME }}
+      run: |
+        git clone ${{ env.JSONCPP_REPO }} --branch ${{ env.JSONCPP_TAG }} --depth 1 "${{ env.JSONCPP_LOCATION }}" ||
+        exit -1
+        Write-Output "clone ${{ env.JSONCPP_REPO }} ${{ env.JSONCPP_TAG }} ok."
+
+        Set-Location "${{ env.JSONCPP_LOCATION }}" &&
+        python3 amalgamate.py ||
+        exit -2
+        Write-Output "amalgamation ok."
+
+    - name: Build
+      env:
+        WINDOWSRUB_LOCATION: ${{ env.DEPENDS_BUILD_PREFIX }}/${{ env.WINDOWSRUB_NAME }}
+        CXXOPTS_LOCATION: ${{ env.DEPENDS_BUILD_PREFIX }}/${{ env.CXXOPTS_NAME }}
+        JSONCPP_LOCATION: ${{ env.DEPENDS_BUILD_PREFIX }}/${{ env.JSONCPP_NAME }}
+      run: |
+        $OutputEncoding = [System.Text.Encoding]::UTF8
+
+        Set-Location ${{ github.workspace }}
+        $optionList = @(
+          '-DWINDOWS_RUB_INCLUDE:PATH=${{ env.WINDOWSRUB_LOCATION }}/include',
+          '-DCXXOPTS_ROOT:PATH=${{ env.CXXOPTS_LOCATION }}',
+          '-DJSONCPP_DIST:PATH=${{ env.JSONCPP_LOCATION }}/${{ env.JSONCPP_DIST_NAME }}'
+        )
+        $version = "${{ github.ref_name }}"
+        if ($version.StartsWith('v')) {
+          $optionList += "-DAPP_VERSION=$version"
+        }
+        Write-Output $optionList
+
+        cmake -B "${{ env.BUILD_PATH }}" $optionList &&
+        cmake --build "${{ env.BUILD_PATH }}" --config Release &&
+        cmake --install "${{ env.BUILD_PATH }}" --prefix "${{ env.RELEASE_PATH }}"
+
+    - name: Get License
+      env:
+        WINDOWSRUB_LOCATION: ${{ env.DEPENDS_BUILD_PREFIX }}/${{ env.WINDOWSRUB_NAME }}
+        CXXOPTS_LOCATION: ${{ env.DEPENDS_BUILD_PREFIX }}/${{ env.CXXOPTS_NAME }}
+        JSONCPP_LOCATION: ${{ env.DEPENDS_BUILD_PREFIX }}/${{ env.JSONCPP_NAME }}
+        LICENSE_LOCAL: "licenses"
+      run: |
+        New-Item -ItemType Directory -Path ${{ env.RELEASE_PATH }} -Force
+        Set-Location ${{ env.RELEASE_PATH }}
+        Write-Output "Release Directory = ${{ env.RELEASE_PATH }}"
+        New-Item -ItemType Directory -Path ${{ env.LICENSE_LOCAL }} -Force
+        $script:numComponent = 0
+
+        function echoAppendNotice {
+          param(
+            [Parameter(Mandatory=$true)]
+            [AllowEmptyString()]
+            [string]$Content
+          )
+          Write-Output $Content
+          Add-Content -Encoding UTF8 -Path NOTICE -Value $Content
+        }
+
+        function echoComponentNoticeGithub {
+          param(
+            [Parameter(Mandatory=$true)]
+            [string]$Name,
+            [Parameter(Mandatory=$true)]
+            [string]$Version,
+            [Parameter(Mandatory=$true)]
+            [string]$Source,
+            [Parameter(Mandatory=$true)]
+            [string]$License
+          )
+
+          $script:numComponent++
+          echoAppendNotice "${script:numComponent}. $Name"
+          echoAppendNotice "   Version: $Version"
+          echoAppendNotice "   Source: $Source"
+          echoAppendNotice "   License: $License"
+          echoAppendNotice "   License file: ${{ env.LICENSE_LOCAL }}/$Name/LICENSE"
+        }
+
+        function collectComponentNoticeGithub {
+          param(
+            [Parameter(Mandatory=$true)]
+            [string]$Name,
+            [Parameter(Mandatory=$true)]
+            [string]$Location
+          )
+          
+          $licenseRelativeLocation = "${{ env.LICENSE_LOCAL }}/$Name"
+          New-Item -ItemType Directory -Path $licenseRelativeLocation -Force ||
+          exit -1
+          Copy-Item -Path "$Location/LICENSE" -Destination $licenseRelativeLocation ||
+          exit -2
+        }
+        
+        New-Item -ItemType File -Path NOTICE
+        echoAppendNotice 'Third-Party Notices'
+        echoAppendNotice ''
+        echoAppendNotice 'This product contains third-party components( some are c/c++ runtime or standard library implementation, system api, hardware driver api) licensed under open-source licenses.'
+        echoAppendNotice 'Detailed license texts are located in the "licenses/" directory.'
+        echoAppendNotice ''
+        echoAppendNotice '==============================================================================='
+        echoAppendNotice ''
+
+        collectComponentNoticeGithub -Name ${{ env.WINDOWSRUB_NAME }} -Location "${{ env.WINDOWSRUB_LOCATION }}"
+        echoComponentNoticeGithub -Name ${{ env.WINDOWSRUB_NAME }} -Version "none (commit ${{ env.WINDOWSRUB_COMMIT }})" -Source ${{ env.WINDOWSRUB_REPO }} -License "${{ env.WINDOWSRUB_LICENSE }}"
+        collectComponentNoticeGithub -Name ${{ env.CXXOPTS_NAME }} -Location "${{ env.CXXOPTS_LOCATION }}"
+        echoComponentNoticeGithub -Name ${{ env.CXXOPTS_NAME }} -Version "none (commit ${{ env.CXXOPTS_COMMIT }})" -Source ${{ env.CXXOPTS_REPO }} -License "${{ env.CXXOPTS_LICENSE }}"
+        collectComponentNoticeGithub -Name ${{ env.JSONCPP_NAME }} -Location "${{ env.JSONCPP_LOCATION }}"
+        echoComponentNoticeGithub -Name ${{ env.JSONCPP_NAME }} -Version ${{ env.JSONCPP_TAG }} -Source ${{ env.JSONCPP_REPO }} -License "${{ env.JSONCPP_LICENSE }}"
+
+        echoAppendNotice ''
+        echoAppendNotice '==============================================================================='
+        echoAppendNotice ''
+        echoAppendNotice 'For more information about these licenses, please refer to the files in the "licenses/" directory.'
+
+    - name: Upload Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ env.BUILD_RESULT_PREFIX }}-${{ matrix.os }}
+        path: |
+          ${{ env.RELEASE_PATH }}
+        retention-days: 7
+        if-no-files-found: error
+
+  test:
+    needs: build
+    name: Test Release (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    environment: PUBLISH
+
+    env:
+      TEST_PATH: ${{ github.workspace }}/test
+      PACKAGE_PATH: ${{ github.workspace }}/package
+
+    strategy:
+      fail-fast: false
+
+      matrix:
+        os: [windows-2022, ubuntu-22.04, ubuntu-24.04, ubuntu-26.04, ubuntu-22.04-arm, ubuntu-24.04-arm, ubuntu-26.04-arm]
+        include:
+          - target: linux
+            shell: bash
+            release-extension: tar.gz
+          - target: windows
+            os: windows-2022
+            shell: pwsh
+            release-extension: zip
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+        working-directory: ${{ github.workspace }}
+
+    steps:
+    - uses: actions/checkout@v6
+
+    - name: Download Artifacts
+      uses: actions/download-artifact@v5
+      with:
+        name: ${{ env.BUILD_RESULT_PREFIX }}-${{ matrix.os }}
+        path: ${{ env.RELEASE_PATH }}
+    
+    - name: Test Build (Windows)
+      if: matrix.target == 'windows'
+      run: |
+        Copy-Item -Path "${{ env.RELEASE_PATH }}/*" -Destination "${{ env.TEST_PATH }}" -Recurse
+        Set-Location "${{ env.TEST_PATH }}"
+        $output = & "./${{ env.PROJECT_BIN_NAME }}" --version
+        $version = "${{ github.ref_name }}"
+        if ($version.StartsWith('v')) {
+          $version = $version.Substring(1)
+        } else {
+          $version = 'undefined'
+        }
+        Write-Output "$output"
+        Write-Output "${{ env.PROJECT_NAME }} $version"
+        if ($output -match "${{ env.PROJECT_NAME }} $version") {
+          Write-Output "test succeeded."
+        } else {
+          Write-Error "test failed." -ErrorAction Stop
+        }
+    
+    - name: Test Build (Linux)
+      if: matrix.target == 'linux'
+      run: |
+        mkdir -p "${{ env.TEST_PATH }}"
+        cp -a -p "${{ env.RELEASE_PATH }}"/* "${{ env.TEST_PATH }}"
+        cd "${{ env.TEST_PATH }}"
+        chmod +x "./${{ env.PROJECT_BIN_NAME }}"
+        output="$(./${{ env.PROJECT_BIN_NAME }} --version)"
+        version="${{ github.ref_name }}"
+        if [[ "$version" == v* ]]; then
+          version="${version#v}"
+          else
+            version="undefined"
+        fi
+        echo "$output"
+        echo "${{ env.PROJECT_NAME }} ${version}"
+        if [ "$output" == "${{ env.PROJECT_NAME }} ${version}" ]; then
+          echo "test succeeded."
+          else
+            echo "test failed."
+            exit -1
+        fi
