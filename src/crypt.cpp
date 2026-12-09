@@ -26,7 +26,7 @@ bool checkFakeHeader(ifstream& fin, const byte* const rpgMakerHeader, const uint
     static array<byte, defaultLengthFakeHeader> fileHeader{};
     fin.seekg(0, ios::beg);
     fin.read((char*)fileHeader.data(), lengthFakeHeader);
-    int ret = strncmp((char*)fileHeader.data(), (char*)rpgMakerHeader, lengthFakeHeader);
+    int ret = memcmp(fileHeader.data(), rpgMakerHeader, lengthFakeHeader);
     return ret == 0;
 }
 
@@ -51,7 +51,7 @@ void encrypt(const vector<FilePath>& files, const unordered_map<string, vector<s
     static ifstream fin;
     static array<byte, defaultLengthEncryptionByte> headerIn{};
     static array<byte, defaultLengthFakeHeader + defaultLengthEncryptionByte> headerOut{};
-    strncpy((char*)headerOut.data(), (char*)fakeHeader, lengthFakeHeader);
+    memcpy(headerOut.data(), fakeHeader, lengthFakeHeader);
     for(const FilePath& file : files) {
         const string& extension = file.has_extension() ? file.extension().u8string().substr(1) : "";
         const string& targetExtension = getTargetExtension(transExtensions, extension);
