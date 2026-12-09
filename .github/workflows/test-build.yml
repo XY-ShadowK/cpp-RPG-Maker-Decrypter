@@ -234,7 +234,6 @@ jobs:
     needs: build
     name: Test Release (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    environment: PUBLISH
 
     env:
       TEST_PATH: ${{ github.workspace }}/test
