@@ -119,7 +119,7 @@ int parseArgs(int argc, char* const* const argv) {
 bool initExtensionConfig() {
     JsonProcessor jsonProcessor;
     if(!jsonProcessor.readFile(settings["config"].as<string>())) {
-        fprintf(stderr, "parse %s : %s\n", settings["config"].as<string>().c_str(), jsonProcessor.getLastError().c_str());
+        fprintf(stderr, "parse \"%s\" : %s\n", settings["config"].as<string>().c_str(), jsonProcessor.getLastError().c_str());
         return false;
     }
 

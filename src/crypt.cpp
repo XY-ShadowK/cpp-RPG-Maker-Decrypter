@@ -3,6 +3,7 @@
 #include <cstring>
 #include <cstdio>
 
+#include "File_Path.hpp"
 #include "File_Utils.hpp"
 
 #include "include/crypt.hpp"
@@ -18,6 +19,7 @@ using std::array;
 using WindowsRub::File::FilePath;
 using WindowsRub::File::getFilePathU8;
 using WindowsRub::File::concatFilePath;
+using WindowsRub::File::getU8StringFilePath;
 
 // fin get pointer move to lengthFakeHeader
 bool checkFakeHeader(ifstream& fin, const byte* const rpgMakerHeader, const uint32_t lengthFakeHeader) {
@@ -55,13 +57,13 @@ void encrypt(const vector<FilePath>& files, const unordered_map<string, vector<s
         const string& targetExtension = getTargetExtension(transExtensions, extension);
         if(targetExtension.empty()) {
             if(isVerbose)
-                printf("encrypt: %s match target extension failed.\n", file.u8string().c_str());
+                printf("encrypt: \"%s\" match target extension failed.\n", getU8StringFilePath(file).c_str());
             continue;
         }
 
         fin.open(concatFilePath(filePathInput, file), ios::in | ios::binary);
         if(!fin.is_open()) {
-            fprintf(stderr, "encrypt: open %s failed.\n", file.u8string().c_str());
+            fprintf(stderr, "encrypt: open \"%s\" failed.\n", getU8StringFilePath(file).c_str());
             continue;
         }
 
@@ -76,7 +78,7 @@ void encrypt(const vector<FilePath>& files, const unordered_map<string, vector<s
         modifyFileHeader(fin, concatFilePath(filePathOutput, filePathTarget), headerOut.data(), lengthFakeHeader + lengthEncryptionByte, lengthEncryptionByte);
         fin.close();
         if(isVerbose)
-            printf("encrypt: %s => %s\n", file.u8string().c_str(), filePathTarget.u8string().c_str());
+            printf("encrypt: \"%s\" => \"%s\"\n", getU8StringFilePath(file).c_str(), getU8StringFilePath(filePathTarget).c_str());
     }
 }
 
@@ -92,17 +94,17 @@ void decrypt(const vector<FilePath>& files, const unordered_map<string, vector<s
         const string& targetExtension = getTargetExtension(transExtensions, extension);
         if(targetExtension.empty()) {
             if(isVerbose)
-                printf("decrypt: %s match target extension failed.\n", file.u8string().c_str());
+                printf("decrypt: \"%s\" match target extension failed.\n", getU8StringFilePath(file).c_str());
             continue;
         }
 
         fin.open(concatFilePath(filePathInput, file), ios::in | ios::binary);
         if(!fin.is_open()) {
-            fprintf(stderr, "decrypt: open %s failed.\n", file.u8string().c_str());
+            fprintf(stderr, "decrypt: open \"%s\" failed.\n", getU8StringFilePath(file).c_str());
             continue;
         }
         if(!ignoreFakeHeader && !checkFakeHeader(fin, fakeHeader, lengthFakeHeader)) {
-            fprintf(stderr, "decrypt: %s fake header not match.\n", file.u8string().c_str());
+            fprintf(stderr, "decrypt: \"%s\" fake header not match.\n", getU8StringFilePath(file).c_str());
             fin.close();
             continue;
         }
@@ -118,7 +120,7 @@ void decrypt(const vector<FilePath>& files, const unordered_map<string, vector<s
         modifyFileHeader(fin, concatFilePath(filePathOutput, filePathTarget), headerIn.data(), lengthEncryptionByte, lengthFakeHeader + lengthEncryptionByte);
         fin.close();
         if(isVerbose)
-            printf("decrypt: %s => %s\n", file.u8string().c_str(), filePathTarget.u8string().c_str());
+            printf("decrypt: \"%s\" => \"%s\"\n", getU8StringFilePath(file).c_str(), getU8StringFilePath(filePathTarget).c_str());
     }
 }
 
@@ -133,21 +135,21 @@ void restoreImage(const vector<FilePath>& files, const unordered_map<string, vec
         const string& targetExtension = getTargetExtension(transExtensions, extension);
         if(targetExtension.empty()) {
             if(isVerbose)
-                printf("restore image: %s match target extension failed.\n", file.u8string().c_str());
+                printf("restore image: \"%s\" match target extension failed.\n", getU8StringFilePath(file).c_str());
             continue;
         }
         if(!matchTypeExtension("image", targetExtension)) {
-            fprintf(stderr, "restore image: %s , only image can decrypt without key.\n", file.u8string().c_str());
+            fprintf(stderr, "restore image: \"%s\" , only image can decrypt without key.\n", getU8StringFilePath(file).c_str());
             continue;
         }
 
         fin.open(concatFilePath(filePathInput, file), ios::in | ios::binary);
         if(!fin.is_open()) {
-            fprintf(stderr, "restore image: open %s failed.\n", file.u8string().c_str());
+            fprintf(stderr, "restore image: open \"%s\" failed.\n", getU8StringFilePath(file).c_str());
             continue;
         }
         if(!ignoreFakeHeader && !checkFakeHeader(fin, fakeHeader, lengthFakeHeader)) {
-            fprintf(stderr, "restore image: %s fake header not match.\n", file.u8string().c_str());
+            fprintf(stderr, "restore image: \"%s\" fake header not match.\n", getU8StringFilePath(file).c_str());
             fin.close();
             continue;
         }
@@ -160,6 +162,6 @@ void restoreImage(const vector<FilePath>& files, const unordered_map<string, vec
         modifyFileHeader(fin, concatFilePath(filePathOutput, filePathTarget), defaultPNGHeaderBytes.data(), lengthEncryptionByte, defaultLengthFakeHeader + lengthEncryptionByte);
         fin.close();
         if(isVerbose)
-            printf("restore image: %s => %s\n", file.u8string().c_str(), filePathTarget.u8string().c_str());
+            printf("restore image: \"%s\" => \"%s\"\n", getU8StringFilePath(file).c_str(), getU8StringFilePath(filePathTarget).c_str());
     }
 }

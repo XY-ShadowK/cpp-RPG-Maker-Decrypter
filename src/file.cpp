@@ -25,21 +25,21 @@ vector<FilePath> getFiles(const string& pathStr, const vector<string>& patterns
 , const bool needSubDir, const bool isVerbose) {
 	FilePath path = getFilePathU8(pathStr);
 	if(!std::filesystem::exists(path)) {
-		fprintf(stderr, "%s not exists.\n", pathStr.c_str());
+		fprintf(stderr, "\"%s\" not exists.\n", pathStr.c_str());
 		return {};
 	}
     vector<FilePath> filesMatched, filesUnmatched;
 	const std::error_code& errorCode = getPathFiles(path, patterns, filesMatched, filesUnmatched, needSubDir);
 	if(errorCode) {
-		fprintf(stderr, "scanning %s, %s\n", pathStr.c_str(), errorCode2String(errorCode).c_str());
+		fprintf(stderr, "scanning \"%s\", %s\n", pathStr.c_str(), errorCode2String(errorCode).c_str());
 		return {};
 	}
 	if(isVerbose) {
 		printf("scanned files:\n");
 		for(const FilePath& filePath : filesUnmatched)
-			printf("%s\n", getU8StringFilePath(filePath).c_str());
+			printf("\"%s\"\n", getU8StringFilePath(filePath).c_str());
 		for(const FilePath& filePath : filesMatched)
-			printf("%s\n", getU8StringFilePath(filePath).c_str());
+			printf("\"%s\"\n", getU8StringFilePath(filePath).c_str());
 	}
     return filesMatched;
 }
@@ -48,7 +48,7 @@ int modifyFileHeader(ifstream& fin, const FilePath& filePathOutput, const byte* 
     std::filesystem::create_directories(filePathOutput.parent_path());
     ofstream fout(filePathOutput, ios::out | ios::trunc | ios::binary);
     if(!fout.is_open()) {
-        fprintf(stderr, "modify: open %s failed.\n", filePathOutput.u8string().c_str());
+        fprintf(stderr, "modify: open \"%s\" failed.\n", getU8StringFilePath(filePathOutput).c_str());
         return -1;
     }
 
