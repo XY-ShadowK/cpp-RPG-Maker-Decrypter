@@ -1,12 +1,10 @@
-#include "include/config.h"
+#include "include/crypt.hpp"
 
 #include <cstring>
 #include <cstdio>
 
 #include "File_Path.hpp"
 #include "File_Utils.hpp"
-
-#include "include/crypt.hpp"
 #include "include/file.hpp"
 #include "include/config.hpp"
 

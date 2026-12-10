@@ -1,12 +1,10 @@
-#include "include/config.h"
+#include "include/detectKey.hpp"
 
 #include <fstream>
 #include <cstdio>
 
 #include "File_Path.hpp"
 #include "Stream_Utils.hpp"
-
-#include "include/detectKey.hpp"
 #include "include/config.hpp"
 #include "include/JsonProcessor.hpp"
 #include "include/file.hpp"
