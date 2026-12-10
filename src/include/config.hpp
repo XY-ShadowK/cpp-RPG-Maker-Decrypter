@@ -15,13 +15,13 @@ inline std::unordered_map<std::string, std::vector<std::string>> extensionMap;
 
 template<typename KT, typename VT, typename CtxT>
 inline int forEachMapValueVector(const std::unordered_map<KT, std::vector<VT>>& mp, const KT& keyValue, int (*runForVectorElemnt)(const CtxT&, const VT&) noexcept, const CtxT& context) {
-    int ret = 0;
     typename std::unordered_map<KT, std::vector<VT>>::const_iterator it;
     // may throw exception
     it = mp.find(keyValue);
     if(it != mp.end())
         for(const VT& valueValue : it->second)
-            if(ret = runForVectorElemnt(context, valueValue))
+            if(const int ret = runForVectorElemnt(context, valueValue);
+            ret != 0)
                 return ret;
     return 0;
 }

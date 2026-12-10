@@ -69,12 +69,12 @@ int parseArgs(int argc, char* const* const argv) {
             ("pattern", "扫描匹配模式（JSON数组格式）", cxxopts::value<string>()->default_value("[\"*.rpgmvp\", \"*.rpgmvm\", \"*.rpgmvo\", \"*.png_\", \"*.m4a_\", \"*.ogg_\"]"), "PATTERNS")
             ("subdirectory", "扫描子目录", cxxopts::value<bool>()->default_value("true"), "BOOL")
             ("with-key", "密钥", cxxopts::value<string>(), "STRING")
-            ("key-length", "自定义密钥长度（<=32）", cxxopts::value<uint32_t>()->default_value(to_string(defaultLengthEncryptionByte * NUM_HEX_DIGIT_FOR_BIN_BYTE * sizeof(byte))), "NUM")
+            ("key-length", "自定义密钥长度（<=32）", cxxopts::value<TypeFileLength>()->default_value(to_string(defaultLengthEncryptionByte * NUM_HEX_DIGIT_FOR_BIN_BYTE * sizeof(byte))), "NUM")
             ("check-fake-header", "检查伪装文件头")
             ("custom-signature", "自定义header签名（自定义header总长度 <= 32）", cxxopts::value<string>()->default_value(defaultSignature), "STRING")
             ("custom-version", "自定义header版本（自定义header总长度 <= 32）", cxxopts::value<string>()->default_value(defaultVersion), "STRING")
             ("custom-remain", "自定义header保留（自定义header总长度 <= 32）", cxxopts::value<string>()->default_value(defaultRemain), "STRING")
-            ("header-length", "自定义header长度", cxxopts::value<uint32_t>()->default_value(to_string(defaultLengthFakeHeader * NUM_HEX_DIGIT_FOR_BIN_BYTE * sizeof(byte))), "NUM")
+            ("header-length", "自定义header长度", cxxopts::value<TypeFileLength>()->default_value(to_string(defaultLengthFakeHeader * NUM_HEX_DIGIT_FOR_BIN_BYTE * sizeof(byte))), "NUM")
             ("config", "指定config文件路径", cxxopts::value<string>()->default_value("config.json"), "CONFIG_FILE")
             ("verbose", "显示详细信息")
             ("v,version", "打印当前版本")
@@ -200,7 +200,7 @@ int resolve() {
             return settings["custom-signature"].as<string>() + settings["custom-version"].as<string>() + settings["custom-remain"].as<string>();
         return "";
     }();
-    const uint32_t lengthFakeHeader = ((settings.count("header-length") || fakeHeaderStr.empty() ? settings["header-length"].as<uint32_t>() : fakeHeaderStr.size()) + 1) >> 1;
+    const TypeFileLength lengthFakeHeader = ((settings.count("header-length") || fakeHeaderStr.empty() ? settings["header-length"].as<TypeFileLength>() : fakeHeaderStr.size()) + 1) >> 1;
     const byte* const fakeHeader = [&fakeHeaderStr, &lengthFakeHeader]() -> const byte* const {
         static array<byte, defaultLengthFakeHeader> fakeHeaderBytes{};
         if(fakeHeaderStr.empty())
@@ -228,7 +228,7 @@ int resolve() {
             return settings["with-key"].as<string>();
         return "";
     }();
-    const uint32_t lengthEncryptionByte = ((settings.count("key-length") || keyStr.empty() ? settings["key-length"].as<uint32_t>() : keyStr.size()) + 1) >> 1;
+    const TypeFileLength lengthEncryptionByte = ((settings.count("key-length") || keyStr.empty() ? settings["key-length"].as<TypeFileLength>() : keyStr.size()) + 1) >> 1;
     const byte* const key = [&keyStr, &lengthEncryptionByte]() -> const byte* {
         static array<byte, defaultLengthEncryptionByte> keyBytes{};
         if(keyStr.empty())

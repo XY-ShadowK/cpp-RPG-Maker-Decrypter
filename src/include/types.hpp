@@ -8,5 +8,7 @@
 #include <cinttypes>
 
 using byte = uint8_t;
+using TypeFileLength = size_t;
+using TypeVariableLength = uint32_t;
 
 #endif

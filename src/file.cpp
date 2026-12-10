@@ -6,6 +6,7 @@
 
 #include "File_Utils.hpp"
 #include "Error_Utils.hpp"
+#include "Stream_Utils.hpp"
 
 #include "include/file.hpp"
 
@@ -14,12 +15,14 @@ using std::string;
 using std::ifstream;
 using std::ofstream;
 using std::ios;
-using std::streampos;
+using std::streamsize;
+using std::streamoff;
 using WindowsRub::File::FilePath;
 using WindowsRub::File::getFilePathU8;
 using WindowsRub::File::getPathFiles;
 using WindowsRub::File::getU8StringFilePath;
 using WindowsRub::ErrorUtils::errorCode2String;
+using WindowsRub::StreamUtils::getInStreamDirectLength;
 
 vector<FilePath> getFiles(const string& pathStr, const vector<string>& patterns
 , const bool needSubDir, const bool isVerbose) {
@@ -44,7 +47,7 @@ vector<FilePath> getFiles(const string& pathStr, const vector<string>& patterns
     return filesMatched;
 }
 
-int modifyFileHeader(ifstream& fin, const FilePath& filePathOutput, const byte* const header, const uint32_t lengthHeader, const streampos offsetContent) {
+int modifyFileHeader(ifstream& fin, const FilePath& filePathOutput, const byte* const header, const TypeFileLength lengthHeader, const streamoff offsetContent) {
     std::filesystem::create_directories(filePathOutput.parent_path());
     ofstream fout(filePathOutput, ios::out | ios::trunc | ios::binary);
     if(!fout.is_open()) {
@@ -52,8 +55,12 @@ int modifyFileHeader(ifstream& fin, const FilePath& filePathOutput, const byte* 
         return -1;
     }
 
-    const streampos lengthFIn = getFileLength(fin);
-    const streampos lengthContent = lengthFIn - offsetContent;
+    const streamsize lengthFIn = getInStreamDirectLength(fin);
+    if(lengthFIn < 0) {
+        fprintf(stderr, "modify: get \"%s\" length failed.\n", getU8StringFilePath(filePathOutput).c_str());
+        return -1;
+    }
+    const TypeFileLength lengthContent = lengthFIn - offsetContent;
     static vector<byte> bytesInFile;
     bytesInFile.clear();
     bytesInFile.resize(lengthContent);

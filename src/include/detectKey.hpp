@@ -15,8 +15,8 @@ constexpr const char* defaultEncryptionKeyName = "encryptionKey";
 
 std::string detectKeyFromJson(const std::string& filename);
 std::string detectKeyFromEncryptedImage(const std::string& filename, bool ignoreFakeHeader = true, const byte* const fakeHeader = defaultFakeHeaderBytes.data()
-, const uint32_t lengthEncryptionByte = defaultLengthEncryptionByte, const uint32_t lengthFakeHeader = defaultLengthFakeHeader);
+, const TypeFileLength lengthEncryptionByte = defaultLengthEncryptionByte, const TypeFileLength lengthFakeHeader = defaultLengthFakeHeader);
 std::string detectKeyFromFile(const std::string& filename, bool ignoreFakeHeader = true, const byte* const fakeHeader = defaultFakeHeaderBytes.data()
-, const uint32_t lengthEncryptionByte = defaultLengthEncryptionByte, const uint32_t lengthFakeHeader = defaultLengthFakeHeader);
+, const TypeFileLength lengthEncryptionByte = defaultLengthEncryptionByte, const TypeFileLength lengthFakeHeader = defaultLengthFakeHeader);
 
 #endif

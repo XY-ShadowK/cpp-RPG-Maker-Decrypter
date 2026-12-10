@@ -4,6 +4,7 @@
 #include <cstdio>
 
 #include "File_Path.hpp"
+#include "Stream_Utils.hpp"
 
 #include "include/detectKey.hpp"
 #include "include/config.hpp"
@@ -15,7 +16,9 @@ using std::to_string;
 using std::array;
 using std::ifstream;
 using std::ios;
+using std::streamsize;
 using WindowsRub::File::getFilePathU8;
+using WindowsRub::StreamUtils::getInStreamDirectLength;
 
 string detectKeyFromJson(const string& filename) {
     JsonProcessor jsonProcessor;
@@ -29,11 +32,14 @@ string detectKeyFromJson(const string& filename) {
 }
 
 string detectKeyFromEncryptedImage(const string& filename, bool ignoreFakeHeader, const byte* const fakeHeader
-, const uint32_t lengthEncryptionByte, const uint32_t lengthFakeHeader) {
+, const TypeFileLength lengthEncryptionByte, const TypeFileLength lengthFakeHeader) {
     ifstream fin(getFilePathU8(filename), ios::in | ios::binary);
     if(!fin.is_open())
         return "open " + filename + " failed.";
-    if(getFileLength(fin) < lengthEncryptionByte + lengthFakeHeader)
+    const streamsize lengthImage = getInStreamDirectLength(fin);
+    if(lengthImage < 0)
+        return "get image length failed.";
+    if((TypeFileLength)lengthImage < lengthEncryptionByte + lengthFakeHeader)
         return "image shorter than " + to_string(lengthEncryptionByte + lengthFakeHeader) + " bytes.";
     
     if(!ignoreFakeHeader && !checkFakeHeader(fin, fakeHeader, lengthFakeHeader))
@@ -50,7 +56,7 @@ string detectKeyFromEncryptedImage(const string& filename, bool ignoreFakeHeader
 }
 
 std::string detectKeyFromFile(const std::string& filename, bool ignoreFakeHeader, const byte* const fakeHeader
-, const uint32_t lengthEncryptionByte, const uint32_t lengthFakeHeader) {
+, const TypeFileLength lengthEncryptionByte, const TypeFileLength lengthFakeHeader) {
     size_t pos = filename.rfind('.');
     if(pos == string::npos)
         return "can not judge type of file without extension.";
