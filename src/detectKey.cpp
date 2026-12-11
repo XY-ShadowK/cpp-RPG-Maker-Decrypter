@@ -40,12 +40,20 @@ string detectKeyFromEncryptedImage(const string& filename, bool ignoreFakeHeader
     if((TypeFileLength)lengthImage < lengthEncryptionByte + lengthFakeHeader)
         return "image shorter than " + to_string(lengthEncryptionByte + lengthFakeHeader) + " bytes.";
     
-    if(!ignoreFakeHeader && !checkFakeHeader(fin, fakeHeader, lengthFakeHeader))
-        return "image fake header not match.";
+    if(!ignoreFakeHeader)
+        if(const int ret = checkFakeHeader(fin, fakeHeader, lengthFakeHeader);
+        ret != 0) {
+            if(ret < 0)
+                return "read image fake header failed.";
+            fin.close();
+            return "image fake header not match.";
+        }
 
     static array<byte, defaultLengthEncryptionByte> key{};
     fin.seekg(lengthFakeHeader, ios::beg);
     fin.read((char*)key.data(), lengthEncryptionByte);
+    if(fin.fail())
+        return "detect key: read \"" + filename + "\" failed.";
     fin.close();
     xorBytes(key.data(), defaultPNGHeaderBytes.data(), key.data(), lengthEncryptionByte);
     const array<char, defaultLengthEncryptionByte * NUM_HEX_DIGIT_FOR_BIN_BYTE * sizeof(byte)>& keyStrArr = generateHeaderStr(key.data(), lengthEncryptionByte);

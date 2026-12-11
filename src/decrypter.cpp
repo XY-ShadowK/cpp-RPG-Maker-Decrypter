@@ -238,15 +238,22 @@ int resolve() {
     }();
 
     if(settings.count("decrypt")) {
-        if(settings.count("with-key"))
-            decrypt(files, decryptTransExtensions, pathInput, settings["output-path"].as<string>(), key, fakeHeader, lengthFakeHeader, lengthEncryptionByte, !settings["check-fake-header"].as<bool>(), isVerbose);
-        else
-            restoreImage(files, decryptTransExtensions, pathInput, settings["output-path"].as<string>(), fakeHeader, lengthFakeHeader, lengthEncryptionByte, !settings["check-fake-header"].as<bool>(), isVerbose);
-        return 0;
+        int ret = 0;
+        if(settings.count("with-key")) {
+            if((ret = decrypt(files, decryptTransExtensions, pathInput, settings["output-path"].as<string>(), key, fakeHeader, lengthFakeHeader, lengthEncryptionByte, !settings["check-fake-header"].as<bool>(), isVerbose)) != 0)
+                fprintf(stderr, "decrypt failed: %d\n", ret);
+        }
+        else {
+            if((ret = restoreImage(files, decryptTransExtensions, pathInput, settings["output-path"].as<string>(), fakeHeader, lengthFakeHeader, lengthEncryptionByte, !settings["check-fake-header"].as<bool>(), isVerbose)) != 0)
+                fprintf(stderr, "restore image failed: %d\n", ret);
+        }
+        return ret;
     }
     
     if(settings.count("encrypt")) {
-        encrypt(files, encryptTransExtensions, pathInput, settings["output-path"].as<string>(), key, fakeHeader, lengthFakeHeader, lengthEncryptionByte, isVerbose);
+        const int ret = encrypt(files, encryptTransExtensions, pathInput, settings["output-path"].as<string>(), key, fakeHeader, lengthFakeHeader, lengthEncryptionByte, isVerbose);
+        if(ret != 0)
+            fprintf(stderr, "encrypt failed: %d\n", ret);
         return 0;
     }
 

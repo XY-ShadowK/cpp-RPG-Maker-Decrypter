@@ -55,7 +55,7 @@ int modifyFileHeader(ifstream& fin, const FilePath& filePathOutput, const byte* 
 
     const streamsize lengthFIn = getInStreamDirectLength(fin);
     if(lengthFIn < 0) {
-        fprintf(stderr, "modify: get \"%s\" length failed.\n", getU8StringFilePath(filePathOutput).c_str());
+        fprintf(stderr, "modify: get source file length for \"%s\" failed.\n", getU8StringFilePath(filePathOutput).c_str());
         return -1;
     }
     const TypeFileLength lengthContent = lengthFIn - offsetContent;
@@ -64,9 +64,17 @@ int modifyFileHeader(ifstream& fin, const FilePath& filePathOutput, const byte* 
     bytesInFile.resize(lengthContent);
     fin.seekg(offsetContent, ios::beg);
     fin.read((char*)bytesInFile.data(), lengthContent);
+    if(fin.fail()) {
+        fprintf(stderr, "modify: read source file for \"%s\" failed.\n", getU8StringFilePath(filePathOutput).c_str());
+        return -1;
+    }
 
     fout.write((const char* const)header, lengthHeader);
     fout.write((char*)bytesInFile.data(), lengthContent);
+    if(fout.fail()) {
+        fprintf(stderr, "modify: write \"%s\" failed.\n", getU8StringFilePath(filePathOutput).c_str());
+        return -1;
+    }
     fout.close();
     return 0;
 }
